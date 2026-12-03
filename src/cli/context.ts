@@ -1,4 +1,4 @@
-import kleur from 'kleur'
+import { styleText } from 'node:util'
 
 export type OutputFormat = 'json' | 'plain' | 'table'
 
@@ -42,22 +42,23 @@ export function createContext(argv: string[], env: Record<string, string | undef
   else if (argv.includes('--plain')) format = 'plain'
 
   const color = isTty && !noColor && format === 'plain'
-  kleur.enabled = color
 
+  // `color` already accounts for the TTY, --no-color, NO_COLOR and the output
+  // format, so styleText must not re-check the stream or environment.
   const style =
-    (styler: (text: string) => string) =>
+    (format: Parameters<typeof styleText>[0]) =>
     (text: string): string =>
-      color ? styler(text) : text
+      color ? styleText(format, text, { validateStream: false }) : text
 
   const colors = {
-    banner: style((t) => kleur.bold().blue(t)),
-    section: style((t) => kleur.bold().white(t)),
-    command: style((t) => kleur.bold().cyan(t)),
-    option: style((t) => kleur.cyan(t)),
-    muted: style((t) => kleur.gray(t)),
-    success: style((t) => kleur.green(t)),
-    warning: style((t) => kleur.yellow(t)),
-    error: style((t) => kleur.red(t)),
+    banner: style(['bold', 'blue']),
+    section: style(['bold', 'white']),
+    command: style(['bold', 'cyan']),
+    option: style('cyan'),
+    muted: style('gray'),
+    success: style('green'),
+    warning: style('yellow'),
+    error: style('red'),
   }
 
   const usePlainPrefix = !color
